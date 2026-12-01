@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS HOST // Cloud Bot Hosting & Admin Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Google Identity Services (Client ID qo'yilganda haqiqiy Google login ishlaydi) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg-void: #030705;
+      --bg-panel: rgba(8, 18, 13, 0.86);
+      --bg-card: rgba(12, 26, 19, 0.78);
+      --bg-elevated: rgba(18, 40, 29, 0.92);
+      --border: rgba(34, 197, 94, 0.22);
+      --border-strong: rgba(74, 222, 128, 0.55);
+      --green: #22c55e;
+      --green-bright: #4ade80;
+      --green-glow: rgba(34, 197, 94, 0.35);
+      --green-soft: rgba(34, 197, 94, 0.12);
+      --cyan: #10b981;
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --text: #ecfdf5;
+      --text-muted: #86a895;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      background: var(--bg-void);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Qora-yashil neon fon va yorug'lik nurlari */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(34, 197, 94, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 12%, rgba(16, 185, 129, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(74, 222, 128, 0.12), transparent 50%),
+        linear-gradient(180deg, #030805 0%, #050d09 55%, #020504 100%);
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(to right, rgba(34, 197, 94, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 197, 94, 0.045) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+      pointer-events: none;
+    }
+
+    .neon-orb {
+      position: fixed;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      filter: blur(110px);
+      pointer-events: none;
+      z-index: -1;
+      animation: floatOrb 10s ease-in-out infinite alternate;
+    }
+    .orb-1 { top: -120px; left: -100px; background: rgba(34, 197, 94, 0.22); }
+    .orb-2 { bottom: -140px; right: -100px; background: rgba(74, 222, 128, 0.16); animation-delay: -4s; }
+
+    @keyframes floatOrb {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(28px, 22px) scale(1.08); }
+    }
+
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .hidden { display: none !important; }
+
+    /* ================= GOOGLE LOGIN EKRANI ================= */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 34px 28px;
+      box-shadow:
+        0 0 0 1px rgba(34, 197, 94, 0.12),
+        0 24px 70px rgba(0, 0, 0, 0.75),
+        0 0 45px var(--green-glow);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 10%; right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green-bright), transparent);
+      box-shadow: 0 0 18px var(--green);
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid var(--border);
+      color: var(--green-bright);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 10px var(--green-bright);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    .auth-title {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      text-shadow: 0 0 24px rgba(74, 222, 128, 0.25);
+    }
+
+    .auth-title span { color: var(--green-bright); }
+
+    .auth-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    .features-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .mini-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .mini-box strong {
+      display: block;
+      color: var(--green-bright);
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .google-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-google {
+      width: 100%;
+      background: #ffffff;
+      color: #09130d;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 20px rgba(74, 222, 128, 0.22);
+    }
+
+    .btn-google:hover {
+      background: #eafff2;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 28px var(--green-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), #15803d);
+      color: #031108;
+      border-color: rgba(134, 239, 172, 0.45);
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.28);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--green-bright), var(--green));
+      box-shadow: 0 0 28px var(--green-glow);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--green-soft);
+      color: var(--green-bright);
+    }
+
+    .btn-danger {
+      background: var(--red-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.26);
+      color: #fff;
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+
+    .demo-account-form {
+      margin-top: 14px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .demo-account-form label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: rgba(4, 11, 7, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--green-bright);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+    }
+
+    .textarea { min-height: 92px; resize: vertical; }
+
+    /* ================= ASOSIY APP LAYOUT ================= */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 268px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(18px);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .logo-text {
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-text span {
+      color: var(--green-bright);
+      text-shadow: 0 0 16px var(--green-glow);
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 10px 12px 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--green-soft);
+      border-color: var(--border);
+    }
+
+    .nav-btn.active {
+      color: var(--green-bright);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.04));
+      border-color: var(--border-strong);
+      box-shadow: inset 3px 0 0 var(--green-bright), 0 0 20px rgba(34, 197, 94, 0.14);
+      font-weight: 600;
+    }
+
+    .nav-btn.admin-btn.active {
+      color: #86efac;
+      box-shadow: inset 3px 0 0 var(--green-bright), 0 0 24px var(--green-glow);
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(5, 13, 9, 0.75);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+
+    .mobile-menu-btn {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--green-bright);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .chip strong { color: var(--green-bright); }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 12px 4px 5px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+    }
+
+    .avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green-bright), #15803d);
+      color: #031108;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .content {
+      padding: 24px;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .maint-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-head h1 {
+      font-size: 24px;
+      font-weight: 700;
+      text-shadow: 0 0 20px rgba(34, 197, 94, 0.2);
+    }
+
+    .section-head p { color: var(--text-muted); font-size: 14px; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(14px);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(74, 222, 128, 0.38);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.09);
+    }
+
+    .card-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-val {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--green-bright);
+      text-shadow: 0 0 18px rgba(74, 222, 128, 0.25);
+    }
+
+    .stat-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-on {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--green-bright);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.25);
+    }
+    .status-off {
+      background: var(--red-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .log-box {
+      background: #020604;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #a7f3d0;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.65);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(34, 197, 94, 0.12);
+      text-align: left;
+    }
+    th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(5, 14, 9, 0.72);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .file-meta { font-size: 12px; color: var(--text-muted); }
+
+    .tariff-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(16, 36, 26, 0.85), rgba(7, 16, 11, 0.92));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tariff-card.featured {
+      border-color: var(--green-bright);
+      box-shadow: 0 0 32px rgba(34, 197, 94, 0.18);
+    }
+    .tariff-price { font-size: 24px; font-weight: 700; color: var(--green-bright); }
+    .tariff-specs { list-style: none; font-size: 13.5px; color: var(--text-muted); display: grid; gap: 6px; }
+
+    .admin-grid-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 22px var(--green-glow);
+      animation: slideIn 0.25s ease;
+    }
+    .toast.err { border-color: rgba(239, 68, 68, 0.65); color: #fecaca; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+        z-index: 100;
+        transition: left 0.25s ease;
+      }
+      .sidebar.open { left: 0; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.8); }
+      .mobile-menu-btn { display: inline-flex; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="grid-overlay"></div>
+  <div class="neon-orb orb-1"></div>
+  <div class="neon-orb orb-2"></div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ================= GOOGLE KIRISH / RO'YXATDAN O'TISH ================= -->
+  <section id="auth-screen">
+    <div class="auth-card">
+      <div class="brand-badge"><span class="pulse-dot"></span> NEXUS CLOUD HOSTING</div>
+      <h1 class="auth-title">Bot Hosting <span>Web App</span></h1>
+      <p class="auth-sub">
+        Google hisobingiz bilan kiring yoki ro‘yxatdan o‘ting. Fayllarni boshqaring, skriptlarni yurgizing, resurslarni kuzating va admin panelni boshqaring.
+      </p>
+
+      <div class="features-mini">
+        <div class="mini-box"><strong>99.9%</strong>Uptime</div>
+        <div class="mini-box"><strong>Auto</strong>Restart</div>
+        <div class="mini-box"><strong>Admin</strong>Console</div>
+      </div>
+
+      <div class="google-box">
+        <!-- Google Identity Services tugmasi (GOOGLE_CLIENT_ID kiritilganda avtomatik chiziladi) -->
+        <div id="gsi-button-container"></div>
+
+        <button class="btn btn-google" id="btn-google-signin" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.22z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          Google orqali kirish / Ro‘yxatdan o‘tish
+        </button>
+      </div>
+
+      <form class="demo-account-form" id="google-profile-form">
+        <label>Google akkaunt ma’lumotlari (tez kirish / test uchun)</label>
+        <div style="display:grid;gap:8px;">
+          <input type="text" class="input" id="auth-name" placeholder="Ismingiz (masalan: Bekhruz)" value="Bekhruz" required />
+          <input type="email" class="input" id="auth-email" placeholder="Email (masalan: bekhruz@gmail.com)" value="bekhruz.dev@gmail.com" required />
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            ⚡ Google Profil bilan Davom Etish
+          </button>
+        </div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">
+          Eslatma: Birinchi kirgan Google foydalanuvchi yoki admin ro‘yxatidagi email avtomatik Admin huquqiga ega bo‘ladi.
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= ASOSIY WEB APP ================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo-text"><span>⬢</span> NEXUS<span>HOST</span></div>
+        <button class="btn btn-ghost btn-sm" id="close-sidebar-btn" style="display:none;">✕</button>
+      </div>
+
+      <div class="nav-group-label">Asosiy boshqaruv</div>
+      <button class="nav-btn active" data-tab="dashboard">📊 Resurs & Boshqaruv</button>
+      <button class="nav-btn" data-tab="files">📁 Fayllarim</button>
+      <button class="nav-btn" data-tab="logs">📜 Loglar</button>
+
+      <div class="nav-group-label">Hisob & Tarif</div>
+      <button class="nav-btn" data-tab="topup">💳 Hisob to‘ldirish</button>
+      <button class="nav-btn" data-tab="tariffs">📦 Tariflar</button>
+      <button class="nav-btn" data-tab="promo">🎁 Promo-kod</button>
+      <button class="nav-btn" data-tab="referral">👥 Referal</button>
+      <button class="nav-btn" data-tab="profile">👤 Profil</button>
+      <button class="nav-btn" data-tab="history">🧾 Tarix</button>
+      <button class="nav-btn" data-tab="help">🆘 Yordam</button>
+
+      <div class="nav-group-label" id="admin-nav-label">Boshqaruv</div>
+      <button class="nav-btn admin-btn" data-tab="admin" id="nav-admin-btn">🛠 Admin Panel</button>
+
+      <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border);">
+        <button class="btn btn-danger btn-sm" id="logout-btn" style="width:100%;">🚪 Chiqish</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="open-sidebar-btn">☰</button>
+          <div>
+            <div class="mono" style="font-size:12px;color:var(--green-bright);">● SYSTEM ONLINE</div>
+            <div style="font-size:13px;color:var(--text-muted);" id="topbar-sub">Cloud Python Runtime</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="chip">💳 Balans: <strong id="top-balance">0 so'm</strong></div>
+          <div class="chip">📦 <strong id="top-tariff">Free / Start</strong></div>
+          <div class="user-pill">
+            <div class="avatar" id="top-avatar">B</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;" id="top-username">Foydalanuvchi</div>
+              <div style="font-size:11px;color:var(--text-muted);" id="top-email">user@gmail.com</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="maint-banner" class="maint-banner hidden">
+          🔧 <b>Texnik ishlar rejimi yoqilgan!</b> Oddiy foydalanuvchilar uchun kirish cheklangan, adminlar uchun panel ochiq.
+        </div>
+
+        <!-- 1. DASHBOARD / RESURS & ISHGA TUSHIRISH -->
+        <section id="tab-dashboard" class="tab-panel">
+          <div class="section-head">
+            <div>
+              <h1>📊 Resurs & Bot Boshqaruvi</h1>
+              <p>Skriptni ishga tushiring, to‘xtating, qayta yuklang va real vaqt resurslarini kuzating.</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btn-run-bot">▶️ Ishga tushirish</button>
+              <button class="btn btn-danger" id="btn-stop-bot">⏹ To‘xtatish</button>
+              <button class="btn btn-ghost" id="btn-restart-bot">🔄 Qayta ishga tushirish</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title">Bot holati <span id="bot-status-badge" class="status-pill status-off">● To‘xtatilgan</span></div>
+              <div class="stat-val mono" id="stat-script">-</div>
+              <div class="stat-sub">Ish vaqti: <span id="stat-uptime" class="mono">0s 0m 0s</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">RAM ishlatilishi <span>🧠</span></div>
+              <div class="stat-val mono" id="stat-ram">0.0 MB</div>
+              <div class="stat-sub">Limit: <span id="stat-ram-limit" class="mono">128 MB</span> · CPU: <span id="stat-cpu" class="mono">0.0%</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Server holati <span>🖥</span></div>
+              <div class="stat-val mono" id="stat-srv-ram">42%</div>
+              <div class="stat-sub">CPU: <span id="stat-srv-cpu" class="mono">14%</span> · Disk: <span id="stat-srv-disk" class="mono">28.4 / 100 GB</span></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Asosiy skript tanlash & Auto-restart</div>
+              <div style="display:grid;gap:12px;">
+                <div>
+                  <label style="font-size:12.5px;color:var(--text-muted);display:block;margin-bottom:6px;">Ishga tushiriladigan .py fayl:</label>
+                  <select class="select" id="run-script-select"></select>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:12px;background:rgba(4,12,8,0.75);border:1px solid var(--border);">
+                  <div>
+                    <div style="font-weight:600;font-size:14px;">♻️ Auto-restart</div>
+                    <div style="font-size:12px;color:var(--text-muted);">Bot xato bilan to‘xtasa avtomatik qayta yoqiladi</div>
+                  </div>
+                  <button class="btn btn-sm btn-ghost" id="btn-toggle-autorestart">O‘CHIQ</button>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-ghost btn-sm" id="btn-refresh-res">🔄 Resursni yangilash</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-go-logs">📜 Loglarni ko‘rish</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Tezkor konsol chiqishi (Oxirgi satrlar)</div>
+              <div class="log-box" id="dashboard-log-preview" style="max-height:200px;">Loglar hali bo'sh.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. FAYLLARIM -->
+        <section id="tab-files" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>📁 Fayllarim</h1>
+              <p id="files-quota-info">Fayllar: 0 / 5 · Qabul qilinadi: .py, .zip, .txt, .json, .env</p>
+            </div>
+            <div class="btn-row">
+              <label class="btn btn-primary" style="cursor:pointer;">
+                ➕ Fayl / ZIP yuklash
+                <input type="file" id="file-upload-input" accept=".py,.zip,.txt,.json,.env" multiple hidden />
+              </label>
+              <button class="btn btn-ghost" id="btn-install-req">📥 requirements.txt o‘rnatish</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">Yangi .py fayl yaratish yoki tahrirlash</div>
+            <div style="display:grid;gap:10px;">
+              <input type="text" class="input" id="new-file-name" placeholder="Fayl nomi (masalan: main.py yoki requirements.txt)" />
+              <textarea class="textarea" id="new-file-content" placeholder="# Kodni shu yerga yozing...&#10;print('Hello from Nexus Host!')"></textarea>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-sm" id="btn-save-new-file">💾 Faylni saqlash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Yuklangan fayllar ro‘yxati</div>
+            <div id="files-list-container"></div>
+          </div>
+        </section>
+
+        <!-- 3. LOGLAR -->
+        <section id="tab-logs" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>📜 Loglar</h1>
+              <p>Botingizning <span class="mono">bot_runner.log</span> chiqishi va xatoliklari.</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost" id="btn-reload-logs">🔄 Yangilash</button>
+              <button class="btn btn-ghost" id="btn-download-log">⬇ Logni yuklab olish</button>
+              <button class="btn btn-danger" id="btn-clear-log">🧹 Logni tozalash</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="log-box" id="full-log-box">Log hali bo'sh.</div>
+          </div>
+        </section>
+
+        <!-- 4. HISOB TO'LDIRISH -->
+        <section id="tab-topup" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>💳 Hisobni to‘ldirish</h1>
+              <p>Karta ma’lumotlariga o‘tkazma qiling va chekni yuboring.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">To‘lov rekvizitlari</div>
+              <p style="margin-bottom:8px;">💳 Karta: <code id="pay-card-number">8600 0000 0000 0000</code></p>
+              <p style="margin-bottom:8px;">👤 Egasi: <strong id="pay-card-holder">ADMIN KARTASI</strong></p>
+              <p style="margin-bottom:8px;">💵 Minimal summa: <strong id="pay-min-topup">5 000 so'm</strong></p>
+              <p style="color:var(--text-muted);font-size:13.5px;" id="pay-info">To'lov qilgach chek rasmini yuboring.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Chek yuborish</div>
+              <form id="topup-form" style="display:grid;gap:12px;">
+                <div>
+                  <label style="font-size:12.5px;color:var(--text-muted);display:block;margin-bottom:5px;">Summa (so‘m)</label>
+                  <input type="number" class="input" id="topup-amount" placeholder="25000" min="100" required />
+                </div>
+                <div>
+                  <label style="font-size:12.5px;color:var(--text-muted);display:block;margin-bottom:5px;">Chek rasmi yoki fayli</label>
+                  <input type="file" class="input" id="topup-receipt" accept="image/*,.pdf" required />
+                </div>
+                <button type="submit" class="btn btn-primary">📤 So‘rov yuborish</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Mening to‘lov so‘rovlarim</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>Summa</th><th>Chek</th><th>Holat</th><th>Sana</th></tr>
+                </thead>
+                <tbody id="my-topups-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. TARIFLAR -->
+        <section id="tab-tariffs" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>📦 Tariflar</h1>
+              <p id="tariff-current-banner">Joriy tarif: Free / Start</p>
+            </div>
+          </div>
+          <div class="grid-3" id="tariffs-grid"></div>
+        </section>
+
+        <!-- 6. PROMO-KOD -->
+        <section id="tab-promo" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>🎁 Promo-kod</h1>
+              <p>Faol promo-kodni kiriting va balansingizga bonus oling.</p>
+            </div>
+          </div>
+          <div class="card" style="max-width:480px;">
+            <form id="promo-form" style="display:flex;gap:10px;">
+              <input type="text" class="input" id="promo-code-input" placeholder="MASALAN: START2026" style="text-transform:uppercase;" required />
+              <button type="submit" class="btn btn-primary">Faollashtirish</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- 7. REFERAL -->
+        <section id="tab-referral" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>👥 Referal tizimi</h1>
+              <p>Do‘stlaringizni taklif qiling va bonus hamda to‘lovlardan foiz oling.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title">Taklif bonusi</div>
+              <div class="stat-val" id="ref-bonus-val">3 000 so'm</div>
+              <div class="stat-sub">Har bir yangi foydalanuvchi uchun</div>
+            </div>
+            <div class="card">
+              <div class="card-title">To‘lovdan foiz</div>
+              <div class="stat-val" id="ref-percent-val">10%</div>
+              <div class="stat-sub">Do‘st hisob to‘ldirganda</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Referal daromadi</div>
+              <div class="stat-val" id="ref-earned-val">0 so'm</div>
+              <div class="stat-sub">Takliflar soni: <strong id="ref-count-val">0</strong> ta</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Sizning referal havolangiz</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <input type="text" class="input" id="ref-link-input" readonly style="flex:1;min-width:240px;" />
+              <button class="btn btn-primary" id="btn-copy-ref">📋 Nusxalash</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. PROFIL -->
+        <section id="tab-profile" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>👤 Profil</h1>
+              <p>Hisobingiz va resurs kvotalari haqida to‘liq ma’lumot.</p>
+            </div>
+          </div>
+          <div class="card" id="profile-details-card"></div>
+        </section>
+
+        <!-- 9. TARIX -->
+        <section id="tab-history" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>🧾 Operatsiyalar tarixi</h1>
+              <p>Balans kirimlari, xaridlari, promo va referal bonuslar.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Turi</th><th>Summa</th><th>Izoh</th><th>Sana</th></tr>
+                </thead>
+                <tbody id="tx-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. YORDAM -->
+        <section id="tab-help" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>🆘 Yordam</h1>
+              <p>Hostingdan samarali foydalanish bo‘yicha qisqa qo‘llanma.</p>
+            </div>
+          </div>
+          <div class="card">
+            <ol style="padding-left:20px;display:grid;gap:10px;line-height:1.6;">
+              <li><b>«📁 Fayllarim»</b> bo‘limiga <span class="mono">.py</span> yoki <span class="mono">.zip</span> fayl yuklang.</li>
+              <li>Kutubxona kerak bo‘lsa <span class="mono">requirements.txt</span> qo‘shib, <b>«requirements.txt o‘rnatish»</b> tugmasini bosing.</li>
+              <li><b>«📊 Resurs & Boshqaruv»</b> bo‘limidan asosiy faylni tanlab <b>«▶️ Ishga tushirish»</b>ni bosing.</li>
+              <li>Xatolarni ko‘rish uchun <b>«📜 Loglar»</b> bo‘limini oching.</li>
+              <li>Bot kutilmaganda to‘xtasa qayta yoqilishi uchun <b>«♻️ Auto-restart»</b>ni yoqib qo‘ying.</li>
+            </ol>
+            <p style="margin-top:16px;color:var(--text-muted);">Qo‘llab-quvvatlash: <strong id="help-support-contact" style="color:var(--green-bright);">@admin</strong></p>
+          </div>
+        </section>
+
+        <!-- 11. ADMIN PANEL (BOTDAGI BARCHA FUNKSIYALAR BILAN) -->
+        <section id="tab-admin" class="tab-panel hidden">
+          <div class="section-head">
+            <div>
+              <h1>🛠 Admin Panel</h1>
+              <p>Foydalanuvchilar, faol botlar, to‘lov cheklari, balans, tariflar, promo-kodlar va server sozlamalari.</p>
+            </div>
+            <button class="btn btn-ghost" id="btn-export-backup">💾 DB Zaxira (JSON)</button>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title">Foydalanuvchilar <span>👤</span></div>
+              <div class="stat-val" id="adm-stat-users">0</div>
+              <div class="stat-sub">Bloklangan: <strong id="adm-stat-banned">0</strong></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Faol botlar <span>🤖</span></div>
+              <div class="stat-val" id="adm-stat-bots">0</div>
+              <div class="stat-sub">Kutilayotgan to‘lov: <strong id="adm-stat-pending">0</strong></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Tasdiqlangan tushum <span>💰</span></div>
+              <div class="stat-val" id="adm-stat-revenue">0 so'm</div>
+              <div class="stat-sub">Texnik ishlar: <strong id="adm-stat-maint">O‘CHIQ</strong></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">Admin boshqaruv tugmalari</div>
+            <div class="admin-grid-actions">
+              <button class="btn btn-ghost btn-sm" data-adm-action="users">👤 Foydalanuvchilar</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="bots">🤖 Faol botlar</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="topups">💳 To‘lov cheklari</button>
+              <button class="btn btn-primary btn-sm" data-adm-action="balance">💰 Balans berish/yechish</button>
+              <button class="btn btn-primary btn-sm" data-adm-action="add_tariff">📦 Tarif qo‘shish</button>
+              <button class="btn btn-danger btn-sm" data-adm-action="del_tariff">🗑 Tarif o‘chirish</button>
+              <button class="btn btn-primary btn-sm" data-adm-action="add_promo">🎁 Promo yaratish</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="promos">📋 Promolar ro‘yxati</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="broadcast">📢 Broadcast xabar</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="set_card">💳 Karta sozlamasi</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="set_ref">👥 Referal sozlama</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="set_min">💵 Min. to‘ldirish</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="set_support">🆘 Support username</button>
+              <button class="btn btn-ghost btn-sm" data-adm-action="toggle_maint">🔧 Texnik ishlar</button>
+            </div>
+            <div id="admin-workspace"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ================= SOZLAMALAR =================
+    // Agar o'z Google OAuth Client ID'ingiz bo'lsa, shu yerga qo'ying:
+    const GOOGLE_CLIENT_ID = "";
+    // Ixtiyoriy: haqiqiy backend/VPS API manzili bo'lsa shu yerga yoziladi
+    const API_BASE = "";
+
+    const STORAGE_KEY = "nexus_hosting_state_v1";
+
+    function money(n) {
+      return Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ") + " so'm";
+    }
+
+    function nowStr() {
+      return new Date().toISOString().replace("T", " ").slice(0, 16);
+    }
+
+    function showToast(msg, isErr = false) {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "toast" + (isErr ? " err" : "");
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // ================= BOSHlang'ICH BAZA (BOTDAGI STRUKTURA ASOSIDA) =================
+    function defaultState() {
+      const exp = new Date(Date.now() + 7 * 86400000).toISOString();
+      return {
+        currentUserId: null,
+        activeTab: "dashboard",
+        adminSection: "users",
+        settings: {
+          card_number: "8600 0000 0000 0000",
+          card_holder: "ADMIN KARTASI",
+          payment_info: "To'lov qilgach chek rasmini yuboring.",
+          ref_bonus: 3000,
+          ref_percent: 10,
+          min_topup: 5000,
+          maintenance: false,
+          support_username: "@admin",
+          max_files_per_user: 15,
+          max_user_disk_mb: 100
+        },
+        tariffs: [
+          { id: 1, name: "Free / Start", price: 0, days: 7, ram_limit_mb: 128, max_files: 5 },
+          { id: 2, name: "Standard", price: 25000, days: 30, ram_limit_mb: 256, max_files: 15 },
+          { id: 3, name: "Pro", price: 50000, days: 30, ram_limit_mb: 512, max_files: 15 },
+          { id: 4, name: "Ultra", price: 90000, days: 30, ram_limit_mb: 1024, max_files: 15 }
+        ],
+        promos: [
+          { code: "START2026", amount: 10000, max_uses: 50, used_count: 1, is_active: true }
+        ],
+        promoUses: [],
+        topups: [],
+        users: [
+          {
+            id: 100001,
+            name: "Bekhruz",
+            email: "bekhruz.dev@gmail.com",
+            picture: "",
+            balance: 35000,
+            tariff_id: 2,
+            tariff_expires: new Date(Date.now() + 25 * 86400000).toISOString(),
+            ref_count: 2,
+            ref_earned: 6000,
+            is_banned: false,
+            is_admin: true,
+            created_at: nowStr().slice(0, 10),
+            files: {
+              "main.py": "import asyncio\n\nasync def main():\n    print('Bot muvaffaqiyatli ishga tushdi!')\n    await asyncio.sleep(1)\n\nif __name__ == '__main__':\n    asyncio.run(main())\n",
+              "requirements.txt": "aiogram>=3.25\npsutil\n"
+            },
+            installed_libs: [],
+            bot_state: {
+              running: false,
+              script: "main.py",
+              started_at: null,
+              auto_restart: true,
+              ram_mb: 0,
+              cpu_pct: 0,
+              log: "--- Log tayyor ---\n"
+            },
+            transactions: [
+              { kind: "topup", amount: 25000, note: "Boshlang'ich balans", date: nowStr() },
+              { kind: "ref_bonus", amount: 6000, note: "2 ta taklif", date: nowStr() }
+            ]
+          },
+          {
+            id: 100002,
+            name: "Azizbek",
+            email: "aziz.user@gmail.com",
+            picture: "",
+            balance: 12000,
+            tariff_id: 1,
+            tariff_expires: exp,
+            ref_count: 0,
+            ref_earned: 0,
+            is_banned: false,
+            is_admin: false,
+            created_at: nowStr().slice(0, 10),
+            files: {
+              "echo_bot.py": "print('Echo bot faol')\n"
+            },
+            installed_libs: [],
+            bot_state: {
+              running: false,
+              script: "echo_bot.py",
+              started_at: null,
+              auto_restart: false,
+              ram_mb: 0,
+              cpu_pct: 0,
+              log: ""
+            },
+            transactions: [
+              { kind: "promo", amount: 12000, note: "Bonus", date: nowStr() }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let runtimeTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+      } catch (e) {}
+      return defaultState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function currentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function getUserTariff(user) {
+      if (!user) return state.tariffs[0];
+      const active = user.tariff_expires && new Date(user.tariff_expires) > new Date();
+      const tid = active ? user.tariff_id : 1;
+      return state.tariffs.find(t => t.id === tid) || state.tariffs[0];
+    }
+
+    function isTariffActive(user) {
+      return Boolean(user && user.tariff_expires && new Date(user.tariff_expires) > new Date());
+    }
+
+    function addTx(user, kind, amount, note = "") {
+      user.transactions.unshift({ kind, amount, note, date: nowStr() });
+      if (user.transactions.length > 50) user.transactions.length = 50;
+    }
+
+    // ================= GOOGLE LOGIN =================
+    function loginWithGoogleProfile({ name, email, picture = "" }) {
+      const cleanEmail = (email || "").trim().toLowerCase();
+      if (!cleanEmail) return showToast("Email kiriting!", true);
+
+      let user = state.users.find(u => u.email.toLowerCase() === cleanEmail);
+      if (!user) {
+        const isFirstEver = state.users.length === 0;
+        const newId = Math.floor(100000 + Math.random() * 899999);
+        user = {
+          id: newId,
+          name: name.trim() || cleanEmail.split("@")[0],
+          email: cleanEmail,
+          picture,
+          balance: 0,
+          tariff_id: 1,
+          tariff_expires: new Date(Date.now() + 7 * 86400000).toISOString(),
+          ref_count: 0,
+          ref_earned: 0,
+          is_banned: false,
+          is_admin: isFirstEver || cleanEmail.includes("admin"),
+          created_at: nowStr().slice(0, 10),
+          files: {
+            "bot.py": "import time\nprint('Salom Google Hosting!')\n"
+          },
+          installed_libs: [],
+          bot_state: {
+            running: false,
+            script: "bot.py",
+            started_at: null,
+            auto_restart: false,
+            ram_mb: 0,
+            cpu_pct: 0,
+            log: ""
+          },
+          transactions: []
+        };
+
+        // Referal parametri tekshirish (?ref=100001)
+        const refParam = new URLSearchParams(location.search).get("ref");
+        if (refParam) {
+          const refUser = state.users.find(u => String(u.id) === String(refParam));
+          if (refUser && refUser.id !== user.id) {
+            const bonus = Number(state.settings.ref_bonus || 0);
+            refUser.balance += bonus;
+            refUser.ref_count += 1;
+            refUser.ref_earned += bonus;
+            addTx(refUser, "ref_bonus", bonus, `Taklif: ${user.name}`);
+          }
+        }
+
+        state.users.push(user);
+      } else {
+        if (name) user.name = name.trim();
+        if (picture) user.picture = picture;
+      }
+
+      if (user.is_banned) {
+        showToast("🚫 Sizning hisobingiz bloklangan!", true);
+        return;
+      }
+
+      if (state.settings.maintenance && !user.is_admin) {
+        showToast("🔧 Botda vaqtincha texnik ishlar olib borilmoqda!", true);
+        return;
+      }
+
+      state.currentUserId = user.id;
+      saveState();
+      enterApp();
+      showToast(`Xush kelibsiz, ${user.name}!`);
+    }
+
+    function decodeJwtPayload(token) {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    window.addEventListener("load", () => {
+      if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (resp) => {
+            const payload = decodeJwtPayload(resp.credential);
+            loginWithGoogleProfile({
+              name: payload.name || payload.email,
+              email: payload.email,
+              picture: payload.picture || ""
+            });
+          }
+        });
+        google.accounts.id.renderButton(document.getElementById("gsi-button-container"), {
+          theme: "outline",
+          size: "large",
+          width: 360
+        });
+      }
+
+      const u = currentUser();
+      if (u && !u.is_banned) {
+        enterApp();
+      }
+    });
+
+    document.getElementById("btn-google-signin").addEventListener("click", () => {
+      if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
+        google.accounts.id.prompt();
+      } else {
+        document.getElementById("auth-name").focus();
+        showToast("Google profil ma'lumotlari bilan kiring (Client ID kiritilsa rasmiy Google popup ochiladi).");
+      }
+    });
+
+    document.getElementById("google-profile-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loginWithGoogleProfile({
+        name: document.getElementById("auth-name").value,
+        email: document.getElementById("auth-email").value
+      });
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      state.currentUserId = null;
+      saveState();
+      clearInterval(runtimeTimer);
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+    });
+
+    // ================= ILOVAGA KIRISH & NAVIGATSIYA =================
+    function enterApp() {
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      switchTab(state.activeTab || "dashboard");
+      renderAll();
+      clearInterval(runtimeTimer);
+      runtimeTimer = setInterval(tickRuntime, 2000);
+    }
+
+    function switchTab(tab) {
+      const u = currentUser();
+      if (tab === "admin" && !u?.is_admin) {
+        showToast("Admin panel faqat adminlar uchun!", true);
+        tab = "dashboard";
+      }
+      state.activeTab = tab;
+      saveState();
+
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      const target = document.getElementById("tab-" + tab);
+      if (target) target.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+
+      document.getElementById("sidebar").classList.remove("open");
+      renderAll();
+    }
+
+    document.querySelectorAll(".nav-btn[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("open-sidebar-btn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.add("open");
+      document.getElementById("close-sidebar-btn").style.display = "inline-flex";
+    });
+    document.getElementById("close-sidebar-btn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.remove("open");
+    });
+
+    // ================= JARAYON SIMULYATSIYASI =================
+    function tickRuntime() {
+      const u = currentUser();
+      if (!u) return;
+      const bs = u.bot_state;
+      const tariff = getUserTariff(u);
+
+      if (bs.running) {
+        bs.ram_mb = Number(Math.min(tariff.ram_limit_mb * 0.95, Math.max(18, (bs.ram_mb || 32) + (Math.random() * 8 - 3.5))).toFixed(1));
+        bs.cpu_pct = Number((Math.random() * 14 + 2.5).toFixed(1));
+
+        // RAM limit tekshiruvi (botdagi monitor_loop kabi)
+        if (bs.ram_mb > tariff.ram_limit_mb) {
+          bs.running = false;
+          bs.log += `\n[${nowStr()}] 🛑 RAM limitidan oshdi (${bs.ram_mb} MB / ${tariff.ram_limit_mb} MB) va to'xtatildi.\n`;
+          showToast("🛑 Bot RAM limitidan oshgani uchun to'xtatildi!", true);
+        }
+
+        // Tarif muddati tugasa to'xtatish
+        if (!isTariffActive(u)) {
+          bs.running = false;
+          bs.log += `\n[${nowStr()}] ⛔ Tarif muddati tugadi, bot to'xtatildi.\n`;
+          showToast("⛔ Tarif muddati tugadi!", true);
+        }
+        saveState();
+      } else {
+        bs.ram_mb = 0;
+        bs.cpu_pct = 0;
+      }
+
+      if (state.activeTab === "dashboard") {
+        renderDashboard(u);
+      } else if (state.activeTab === "logs") {
+        renderLogs(u);
+      } else if (state.activeTab === "admin" && u.is_admin) {
+        renderAdminStats();
+      }
+    }
+
+    function startBot(u, scriptName) {
+      if (!scriptName) return showToast(".py fayl tanlanmagan!", true);
+      if (!u.files[scriptName]) return showToast("Fayl topilmadi!", true);
+      if (!isTariffActive(u)) return showToast("⛔ Tarif muddati tugagan. Tariflar bo'limidan yangilang!", true);
+
+      u.bot_state.running = true;
+      u.bot_state.script = scriptName;
+      u.bot_state.started_at = Date.now();
+      u.bot_state.ram_mb = 28.4;
+      u.bot_state.cpu_pct = 4.2;
+      u.bot_state.log += `\n--- START ${scriptName} at ${nowStr()} ---\n[INFO] Running ${scriptName}...\n`;
+      saveState();
+      renderAll();
+      showToast(`▶️ ${scriptName} ishga tushdi!`);
+    }
+
+    function stopBot(u, manual = true) {
+      if (!u.bot_state.running) return showToast("Bot hozir ishlamayapti.");
+      u.bot_state.running = false;
+      u.bot_state.started_at = null;
+      u.bot_state.ram_mb = 0;
+      u.bot_state.cpu_pct = 0;
+      if (manual) u.bot_state.auto_restart = false;
+      u.bot_state.log += `--- STOP at ${nowStr()} ---\n`;
+      saveState();
+      renderAll();
+      showToast("⏹ Bot to'xtatildi.");
+    }
+
+    // ================= RENDER FUNKSIYALARI =================
+    function renderAll() {
+      const u = currentUser();
+      if (!u) return;
+
+      const tariff = getUserTariff(u);
+      document.getElementById("top-balance").textContent = money(u.balance);
+      document.getElementById("top-tariff").textContent = tariff.name;
+      document.getElementById("top-username").textContent = u.name + (u.is_admin ? " (Admin)" : "");
+      document.getElementById("top-email").textContent = u.email;
+
+      const av = document.getElementById("top-avatar");
+      if (u.picture) {
+        av.innerHTML = `<img src="${u.picture}" alt="avatar" />`;
+      } else {
+        av.textContent = (u.name || "U")[0].toUpperCase();
+      }
+
+      const adminBtn = document.getElementById("nav-admin-btn");
+      const adminLabel = document.getElementById("admin-nav-label");
+      adminBtn.classList.toggle("hidden", !u.is_admin);
+      adminLabel.classList.toggle("hidden", !u.is_admin);
+
+      document.getElementById("maint-banner").classList.toggle("hidden", !state.settings.maintenance);
+
+      renderDashboard(u);
+      renderFiles(u);
+      renderLogs(u);
+      renderTopup(u);
+      renderTariffs(u);
+      renderReferral(u);
+      renderProfile(u);
+      renderHistory(u);
+      renderHelp();
+      if (u.is_admin) renderAdmin();
+    }
+
+    function renderDashboard(u) {
+      const bs = u.bot_state;
+      const tariff = getUserTariff(u);
+      const badge = document.getElementById("bot-status-badge");
+      badge.className = "status-pill " + (bs.running ? "status-on" : "status-off");
+      badge.textContent = bs.running ? "● Ishlayapti" : "● To‘xtatilgan";
+
+      document.getElementById("stat-script").textContent = bs.running ? bs.script : "-";
+      document.getElementById("stat-ram").textContent = bs.ram_mb.toFixed(1) + " MB";
+      document.getElementById("stat-ram-limit").textContent = tariff.ram_limit_mb + " MB";
+      document.getElementById("stat-cpu").textContent = bs.cpu_pct.toFixed(1) + "%";
+
+      let uptimeStr = "0s 0m 0s";
+      if (bs.running && bs.started_at) {
+        const secs = Math.max(0, Math.floor((Date.now() - bs.started_at) / 1000));
+        const h = Math.floor(secs / 3600);
+        const m = Math.floor((secs % 3600) / 60);
+        const s = secs % 60;
+        uptimeStr = `${h}s ${m}m ${s}s`;
+      }
+      document.getElementById("stat-uptime").textContent = uptimeStr;
+
+      const activeBotsCount = state.users.filter(x => x.bot_state.running).length;
+      document.getElementById("stat-srv-ram").textContent = Math.min(92, 34 + activeBotsCount * 6) + "%";
+      document.getElementById("stat-srv-cpu").textContent = Math.min(88, 11 + activeBotsCount * 5) + "%";
+      document.getElementById("stat-srv-disk").textContent = "28.4 / 100 GB";
+
+      const pyFiles = Object.keys(u.files).filter(f => f.endsWith(".py"));
+      const sel = document.getElementById("run-script-select");
+      sel.innerHTML = pyFiles.length
+        ? pyFiles.map(f => `<option value="${f}" ${f === bs.script ? "selected" : ""}>${f}</option>`).join("")
+        : `<option value="">.py fayl topilmadi</option>`;
+
+      const arBtn = document.getElementById("btn-toggle-autorestart");
+      arBtn.textContent = bs.auto_restart ? "♻️ YONIQ" : "O‘CHIQ";
+      arBtn.className = "btn btn-sm " + (bs.auto_restart ? "btn-primary" : "btn-ghost");
+
+      document.getElementById("dashboard-log-preview").textContent = (bs.log || "Log hali bo'sh.").slice(-900);
+    }
+
+    document.getElementById("btn-run-bot").addEventListener("click", () => {
+      const u = currentUser();
+      startBot(u, document.getElementById("run-script-select").value);
+    });
+    document.getElementById("btn-stop-bot").addEventListener("click", () => stopBot(currentUser(), true));
+    document.getElementById("btn-restart-bot").addEventListener("click", () => {
+      const u = currentUser();
+      const target = document.getElementById("run-script-select").value || u.bot_state.script;
+      if (u.bot_state.running) stopBot(u, false);
+      startBot(u, target);
+    });
+    document.getElementById("btn-toggle-autorestart").addEventListener("click", () => {
+      const u = currentUser();
+      u.bot_state.auto_restart = !u.bot_state.auto_restart;
+      saveState();
+      renderDashboard(u);
+      showToast("Auto-restart: " + (u.bot_state.auto_restart ? "YONIQ" : "O‘CHIQ"));
+    });
+    document.getElementById("btn-refresh-res").addEventListener("click", () => {
+      tickRuntime();
+      showToast("Resurslar yangilandi!");
+    });
+    document.getElementById("btn-go-logs").addEventListener("click", () => switchTab("logs"));
+
+    // ================= FAYLLAR RENDER & AMALLAR =================
+    function renderFiles(u) {
+      const tariff = getUserTariff(u);
+      const limit = Math.min(state.settings.max_files_per_user, tariff.max_files);
+      const names = Object.keys(u.files);
+      document.getElementById("files-quota-info").textContent =
+        `Fayllar: ${names.length} / ${limit} · Qabul qilinadi: .py, .zip, .txt, .json, .env`;
+
+      const container = document.getElementById("files-list-container");
+      if (!names.length) {
+        container.innerHTML = `<p style="color:var(--text-muted);font-size:13.5px;">Hozircha fayl yuklanmagan.</p>`;
+        return;
+      }
+
+      container.innerHTML = names.map(name => {
+        const sizeKb = (new Blob([u.files[name]]).size / 1024).toFixed(1);
+        return `
+          <div class="file-item">
+            <div>
+              <div class="mono" style="font-weight:600;color:var(--green-bright);">📄 ${name}</div>
+              <div class="file-meta">${sizeKb} KB</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-sm" onclick="editFile('${name.replace(/'/g, "\\'")}')">✏️ Tahrir</button>
+              <button class="btn btn-ghost btn-sm" onclick="downloadFile('${name.replace(/'/g, "\\'")}')">⬇ Yuklash</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteFile('${name.replace(/'/g, "\\'")}')">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.editFile = function(name) {
+      const u = currentUser();
+      document.getElementById("new-file-name").value = name;
+      document.getElementById("new-file-content").value = u.files[name] || "";
+      showToast(`${name} tahrirlash oynasiga yuklandi.`);
+    };
+
+    window.downloadFile = function(name) {
+      const u = currentUser();
+      const blob = new Blob([u.files[name] || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.deleteFile = function(name) {
+      const u = currentUser();
+      if (u.bot_state.running && u.bot_state.script === name) {
+        stopBot(u, true);
+      }
+      delete u.files[name];
+      saveState();
+      renderAll();
+      showToast(`🗑 ${name} o'chirildi.`);
+    };
+
+    document.getElementById("btn-save-new-file").addEventListener("click", () => {
+      const u = currentUser();
+      const tariff = getUserTariff(u);
+      const limit = Math.min(state.settings.max_files_per_user, tariff.max_files);
+      const name = document.getElementById("new-file-name").value.trim();
+      const content = document.getElementById("new-file-content").value;
+      if (!name) return showToast("Fayl nomini kiriting!", true);
+      if (!u.files[name] && Object.keys(u.files).length >= limit) {
+        return showToast(`Fayllar limiti to'lgan (${limit}/${limit})!`, true);
+      }
+      u.files[name] = content;
+      saveState();
+      renderAll();
+      showToast(`✅ ${name} saqlandi!`);
+    });
+
+    document.getElementById("file-upload-input").addEventListener("change", async (e) => {
+      const u = currentUser();
+      const tariff = getUserTariff(u);
+      const limit = Math.min(state.settings.max_files_per_user, tariff.max_files);
+      const allowed = [".py", ".zip", ".txt", ".json", ".env"];
+
+      for (const file of e.target.files) {
+        const lower = file.name.toLowerCase();
+        const ext = lower === ".env" ? ".env" : "." + lower.split(".").pop();
+        if (!allowed.includes(ext)) {
+          showToast(`❌ ${file.name} ruxsat etilmagan format!`, true);
+          continue;
+        }
+        if (ext === ".zip") {
+          // Brauzerda .zip ichidan matn/py fayllarni o'qishga urinish
+          const text = await file.text();
+          const matches = [...text.matchAll(/([\w\-./]+\.(?:py|txt|json|env))/gi)];
+          if (matches.length) {
+            for (const m of matches.slice(0, limit - Object.keys(u.files).length)) {
+              const fn = m[1].split("/").pop();
+              u.files[fn] = `# Extracted from ${file.name}\n`;
+            }
+            showToast(`✅ ${file.name} arxivdan fayllar qo'shildi!`);
+          } else {
+            const safeName = file.name.replace(".zip", "_bundle.py");
+            u.files[safeName] = `# ZIP bundle: ${file.name}\nprint('Loaded from zip')\n`;
+            showToast(`✅ ${file.name} yuklandi!`);
+          }
+        } else {
+          if (!u.files[file.name] && Object.keys(u.files).length >= limit) {
+            showToast(`❌ Fayllar limiti to'lgan (${limit})!`, true);
+            break;
+          }
+          u.files[file.name] = await file.text();
+          showToast(`✅ ${file.name} yuklandi!`);
+        }
+      }
+      e.target.value = "";
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("btn-install-req").addEventListener("click", () => {
+      const u = currentUser();
+      if (!u.files["requirements.txt"]) {
+        return showToast("requirements.txt topilmadi!", true);
+      }
+      const pkgs = u.files["requirements.txt"].split("\n").map(l => l.trim()).filter(Boolean);
+      u.installed_libs = pkgs;
+      u.bot_state.log += `[PIP] Installed: ${pkgs.join(", ")}\n`;
+      saveState();
+      showToast("✅ Kutubxonalar o'rnatildi!");
+    });
+
+    // ================= LOGLAR =================
+    function renderLogs(u) {
+      document.getElementById("full-log-box").textContent = u.bot_state.log || "Log hali bo'sh.";
+    }
+    document.getElementById("btn-reload-logs").addEventListener("click", () => renderLogs(currentUser()));
+    document.getElementById("btn-clear-log").addEventListener("click", () => {
+      const u = currentUser();
+      u.bot_state.log = "";
+      saveState();
+      renderAll();
+      showToast("🧹 Log tozalandi");
+    });
+    document.getElementById("btn-download-log").addEventListener("click", () => {
+      const u = currentUser();
+      const blob = new Blob([u.bot_state.log || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bot_runner.log";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // ================= HISOB TO'LDIRISH =================
+    function renderTopup(u) {
+      document.getElementById("pay-card-number").textContent = state.settings.card_number;
+      document.getElementById("pay-card-holder").textContent = state.settings.card_holder;
+      document.getElementById("pay-min-topup").textContent = money(state.settings.min_topup);
+      document.getElementById("pay-info").textContent = state.settings.payment_info;
+
+      const mine = state.topups.filter(t => t.user_id === u.id);
+      const tbody = document.getElementById("my-topups-tbody");
+      tbody.innerHTML = mine.length ? mine.map(t => `
+        <tr>
+          <td class="mono">#${t.id}</td>
+          <td><b>${money(t.amount)}</b></td>
+          <td>${t.receipt_name}</td>
+          <td>${t.status === "approved" ? "✅ Tasdiqlangan" : t.status === "rejected" ? "❌ Rad etilgan" : "⏳ Kutilmoqda"}</td>
+          <td>${t.date}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" style="color:var(--text-muted);">Hozircha to'lov so'rovlari yo'q.</td></tr>`;
+    }
+
+    document.getElementById("topup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = currentUser();
+      const amount = Number(document.getElementById("topup-amount").value);
+      const fileInput = document.getElementById("topup-receipt");
+      const minTopup = Number(state.settings.min_topup || 5000);
+
+      if (isNaN(amount) || amount < minTopup) {
+        return showToast(`❌ Minimal summa ${money(minTopup)}!`, true);
+      }
+      const pendingCount = state.topups.filter(t => t.user_id === u.id && t.status === "pending").length;
+      if (pendingCount >= 3) {
+        return showToast("⏳ Sizda 3 ta kutilayotgan so'rov bor!", true);
+      }
+
+      const id = state.topups.length ? Math.max(...state.topups.map(x => x.id)) + 1 : 1;
+      state.topups.unshift({
+        id,
+        user_id: u.id,
+        user_name: u.name,
+        amount,
+        receipt_name: fileInput.files[0]?.name || "chek.png",
+        status: "pending",
+        date: nowStr()
+      });
+      saveState();
+      e.target.reset();
+      renderAll();
+      showToast(`✅ #${id} to'lov so'rovi yuborildi. Admin ko'rib chiqadi.`);
+    });
+
+    // ================= TARIFLAR =================
+    function renderTariffs(u) {
+      const cur = getUserTariff(u);
+      const expTxt = isTariffActive(u) ? new Date(u.tariff_expires).toLocaleString() : "Muddati tugagan";
+      document.getElementById("tariff-current-banner").textContent =
+        `Joriy tarif: ${cur.name} (${expTxt}) · Balans: ${money(u.balance)}`;
+
+      const paidTariffs = state.tariffs.filter(t => t.price > 0);
+      document.getElementById("tariffs-grid").innerHTML = paidTariffs.map((t, idx) => `
+        <div class="tariff-card ${idx === paidTariffs.length - 1 ? "featured" : ""}">
+          <div>
+            <div style="font-size:18px;font-weight:700;margin-bottom:6px;">🔹 ${t.name}</div>
+            <div class="tariff-price">${money(t.price)} <span style="font-size:13px;color:var(--text-muted);font-weight:400;">/ ${t.days} kun</span></div>
+            <ul class="tariff-specs" style="margin-top:14px;">
+              <li>🧠 RAM limit: <b>${t.ram_limit_mb} MB</b></li>
+              <li>📁 Maks. fayllar: <b>${t.max_files} ta</b></li>
+              <li>♻️ Auto-restart: <b>Qo‘llab-quvvatlanadi</b></li>
+            </ul>
+          </div>
+          <button class="btn btn-primary" onclick="buyTariff(${t.id})">Sotib olish</button>
+        </div>
+      `).join("");
+    }
+
+    window.buyTariff = function(tid) {
+      const u = currentUser();
+      const t = state.tariffs.find(x => x.id === tid);
+      if (!t) return;
+      if (u.balance < t.price) {
+        return showToast("❌ Balansda mablag' yetarli emas!", true);
+      }
+      u.balance -= t.price;
+      let start = new Date();
+      if (u.tariff_id === t.id && u.tariff_expires && new Date(u.tariff_expires) > start) {
+        start = new Date(u.tariff_expires);
+      }
+      u.tariff_id = t.id;
+      u.tariff_expires = new Date(start.getTime() + t.days * 86400000).toISOString();
+      addTx(u, "tariff", -t.price, t.name);
+      saveState();
+      renderAll();
+      showToast(`✅ ${t.name} tarifi faollashtirildi!`);
+    };
+
+    // ================= PROMO, REFERAL, PROFIL, TARIX, YORDAM =================
+    document.getElementById("promo-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = currentUser();
+      const code = document.getElementById("promo-code-input").value.trim().toUpperCase();
+      const promo = state.promos.find(p => p.code === code && p.is_active);
+      if (!promo) return showToast("❌ Bunday faol promo-kod topilmadi!", true);
+      if (state.promoUses.some(x => x.user_id === u.id && x.code === code)) {
+        return showToast("❌ Siz bu promo-kodni allaqachon ishlatgansiz!", true);
+      }
+      if (promo.used_count >= promo.max_uses) {
+        return showToast("❌ Bu promo-kod limiti tugagan!", true);
+      }
+      promo.used_count += 1;
+      state.promoUses.push({ user_id: u.id, code });
+      u.balance += promo.amount;
+      addTx(u, "promo", promo.amount, code);
+      saveState();
+      document.getElementById("promo-code-input").value = "";
+      renderAll();
+      showToast(`🎉 +${money(promo.amount)} balansga qo'shildi!`);
+    });
+
+    function renderReferral(u) {
+      document.getElementById("ref-bonus-val").textContent = money(state.settings.ref_bonus);
+      document.getElementById("ref-percent-val").textContent = state.settings.ref_percent + "%";
+      document.getElementById("ref-earned-val").textContent = money(u.ref_earned);
+      document.getElementById("ref-count-val").textContent = u.ref_count;
+      const baseUrl = location.origin + location.pathname;
+      document.getElementById("ref-link-input").value = `${baseUrl}?ref=${u.id}`;
+    }
+
+    document.getElementById("btn-copy-ref").addEventListener("click", () => {
+      const inp = document.getElementById("ref-link-input");
+      navigator.clipboard?.writeText(inp.value);
+      showToast("📋 Referal havola nusxalandi!");
+    });
+
+    function renderProfile(u) {
+      const t = getUserTariff(u);
+      document.getElementById("profile-details-card").innerHTML = `
+        <div style="display:grid;gap:10px;font-size:14.5px;">
+          <div>🆔 ID: <code class="mono">${u.id}</code></div>
+          <div>👤 Ism: <b>${u.name}</b></div>
+          <div>📧 Google Email: <b>${u.email}</b></div>
+          <div>💳 Balans: <b style="color:var(--green-bright);">${money(u.balance)}</b></div>
+          <div>📦 Tarif: <b>${t.name}</b> (${isTariffActive(u) ? "Faol" : "Muddati tugagan"})</div>
+          <div>🧠 RAM limit: <b>${t.ram_limit_mb} MB</b> · Fayl limit: <b>${t.max_files} ta</b></div>
+          <div>👥 Takliflar: <b>${u.ref_count}</b> ta · Daromad: <b>${money(u.ref_earned)}</b></div>
+          <div>📅 Ro'yxatdan o'tgan: <b>${u.created_at}</b></div>
+        </div>
+      `;
+    }
+
+    function renderHistory(u) {
+      const labels = {
+        topup: "💳 To'ldirish",
+        promo: "🎁 Promo",
+        ref_bonus: "👥 Referal",
+        ref_percent: "👥 Referal %",
+        tariff: "📦 Tarif",
+        admin: "🛠 Admin"
+      };
+      const tbody = document.getElementById("tx-history-tbody");
+      tbody.innerHTML = u.transactions.length ? u.transactions.map(tx => `
+        <tr>
+          <td>${labels[tx.kind] || tx.kind}</td>
+          <td style="color:${tx.amount >= 0 ? "var(--green-bright)" : "#fca5a5"};font-weight:600;">
+            ${tx.amount >= 0 ? "+" : ""}${money(tx.amount)}
+          </td>
+          <td>${tx.note || "-"}</td>
+          <td>${tx.date}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="4" style="color:var(--text-muted);">Hozircha operatsiyalar yo'q.</td></tr>`;
+    }
+
+    function renderHelp() {
+      document.getElementById("help-support-contact").textContent = state.settings.support_username;
+    }
+
+    // ================= ADMIN PANEL FUNKSIYALARI =================
+    function renderAdminStats() {
+      const banned = state.users.filter(u => u.is_banned).length;
+      const activeBots = state.users.filter(u => u.bot_state.running).length;
+      const revenue = state.topups.filter(t => t.status === "approved").reduce((a, b) => a + b.amount, 0);
+      const pending = state.topups.filter(t => t.status === "pending").length;
+
+      document.getElementById("adm-stat-users").textContent = state.users.length;
+      document.getElementById("adm-stat-banned").textContent = banned;
+      document.getElementById("adm-stat-bots").textContent = activeBots;
+      document.getElementById("adm-stat-pending").textContent = pending;
+      document.getElementById("adm-stat-revenue").textContent = money(revenue);
+      document.getElementById("adm-stat-maint").textContent = state.settings.maintenance ? "YONIQ" : "O‘CHIQ";
+    }
+
+    function renderAdmin() {
+      renderAdminStats();
+      renderAdminSection(state.adminSection || "users");
+    }
+
+    document.querySelectorAll("[data-adm-action]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.admAction;
+        if (act === "toggle_maint") {
+          state.settings.maintenance = !state.settings.maintenance;
+          saveState();
+          renderAll();
+          showToast("Texnik ishlar: " + (state.settings.maintenance ? "YONIQ" : "O‘CHIQ"));
+          return;
+        }
+        state.adminSection = act;
+        saveState();
+        renderAdminSection(act);
+      });
+    });
+
+    function renderAdminSection(sec) {
+      const ws = document.getElementById("admin-workspace");
+
+      if (sec === "users") {
+        ws.innerHTML = `
+          <div style="margin-bottom:12px;display:flex;gap:10px;">
+            <input type="text" class="input" id="adm-search-q" placeholder="ID, ism yoki email bo'yicha qidirish..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Foydalanuvchi</th><th>Balans</th><th>Tarif</th><th>Bot</th><th>Amallar</th></tr></thead>
+              <tbody id="adm-users-tbody"></tbody>
+            </table>
+          </div>
+        `;
+        const drawRows = (q = "") => {
+          const term = q.trim().toLowerCase();
+          const list = state.users.filter(u =>
+            !term || String(u.id).includes(term) || u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)
+          );
+          document.getElementById("adm-users-tbody").innerHTML = list.map(u => {
+            const t = getUserTariff(u);
+            return `
+              <tr>
+                <td class="mono">${u.id}</td>
+                <td><b>${u.name}</b><br><span style="font-size:12px;color:var(--text-muted);">${u.email}</span></td>
+                <td>${money(u.balance)}</td>
+                <td>${t.name}</td>
+                <td>${u.bot_state.running ? "🟢" : "🔴"}</td>
+                <td>
+                  <div class="btn-row">
+                    <button class="btn btn-ghost btn-sm" onclick="admGiveTariff(${u.id})">📦 Tarif</button>
+                    <button class="btn btn-ghost btn-sm" onclick="admStopUserBot(${u.id})">⏹</button>
+                    <button class="btn ${u.is_banned ? "btn-primary" : "btn-danger"} btn-sm" onclick="admToggleBan(${u.id})">
+                      ${u.is_banned ? "Unban" : "Ban"}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        };
+        drawRows();
+        document.getElementById("adm-search-q").addEventListener("input", (e) => drawRows(e.target.value));
+      }
+
+      else if (sec === "bots") {
+        const alive = state.users.filter(u => u.bot_state.running);
+        ws.innerHTML = `<h3 style="margin-bottom:10px;">🤖 Faol botlar (${alive.length})</h3>` + (alive.length ? alive.map(u => `
+          <div class="file-item">
+            <div>
+              <b>${u.name}</b> (<span class="mono">${u.id}</span>) — <code class="mono">${u.bot_state.script}</code>
+              <div class="file-meta">RAM: ${u.bot_state.ram_mb} MB · CPU: ${u.bot_state.cpu_pct}%</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="admStopUserBot(${u.id})">⏹ To'xtatish</button>
+          </div>
+        `).join("") : `<p style="color:var(--text-muted);">Hozircha ishlayotgan botlar yo'q.</p>`);
+      }
+
+      else if (sec === "topups") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:12px;">💳 To‘lov cheklari</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Foydalanuvchi</th><th>Summa</th><th>Chek</th><th>Holat</th><th>Amal</th></tr></thead>
+              <tbody>
+                ${state.topups.length ? state.topups.map(t => `
+                  <tr>
+                    <td class="mono">#${t.id}</td>
+                    <td>${t.user_name} (${t.user_id})</td>
+                    <td><b>${money(t.amount)}</b></td>
+                    <td>${t.receipt_name}</td>
+                    <td>${t.status}</td>
+                    <td>
+                      ${t.status === "pending" ? `
+                        <button class="btn btn-primary btn-sm" onclick="admApproveTopup(${t.id})">✅ Tasdiqlash</button>
+                        <button class="btn btn-danger btn-sm" onclick="admRejectTopup(${t.id})">❌ Rad</button>
+                      ` : "-"}
+                    </td>
+                  </tr>
+                `).join("") : `<tr><td colspan="6" style="color:var(--text-muted);">To'lov so'rovlari yo'q.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (sec === "balance") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">💰 Balans o‘zgartirish</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="number" class="input" id="adm-bal-uid" placeholder="User ID (masalan: 100001)" style="max-width:220px;" />
+            <input type="number" class="input" id="adm-bal-amt" placeholder="Summa (masalan: 20000 yoki -5000)" style="max-width:240px;" />
+            <button class="btn btn-primary" id="adm-bal-save">Saqlash</button>
+          </div>
+        `;
+        document.getElementById("adm-bal-save").addEventListener("click", () => {
+          const uid = Number(document.getElementById("adm-bal-uid").value);
+          const amt = Number(document.getElementById("adm-bal-amt").value);
+          const target = state.users.find(x => x.id === uid);
+          if (!target || isNaN(amt)) return showToast("User ID yoki summa xato!", true);
+          target.balance += amt;
+          addTx(target, "admin", amt, "Admin tomonidan");
+          saveState();
+          renderAll();
+          showToast(`✅ ${target.name} balansi o'zgartirildi!`);
+        });
+      }
+
+      else if (sec === "add_tariff") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">📦 Yangi tarif qo‘shish</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px;">
+            <input type="text" class="input" id="t-name" placeholder="Nomi (VIP)" />
+            <input type="number" class="input" id="t-price" placeholder="Narx (120000)" />
+            <input type="number" class="input" id="t-days" placeholder="Kun (30)" />
+            <input type="number" class="input" id="t-ram" placeholder="RAM MB (2048)" />
+            <input type="number" class="input" id="t-files" placeholder="Max fayl (15)" />
+          </div>
+          <button class="btn btn-primary" id="t-save">Tarifni saqlash</button>
+        `;
+        document.getElementById("t-save").addEventListener("click", () => {
+          const name = document.getElementById("t-name").value.trim();
+          const price = Number(document.getElementById("t-price").value);
+          const days = Number(document.getElementById("t-days").value);
+          const ram = Number(document.getElementById("t-ram").value);
+          const maxF = Math.min(state.settings.max_files_per_user, Number(document.getElementById("t-files").value || 15));
+          if (!name || isNaN(price) || isNaN(days) || isNaN(ram)) return showToast("Maydonlarni to'g'ri to'ldiring!", true);
+          const id = state.tariffs.length ? Math.max(...state.tariffs.map(x => x.id)) + 1 : 1;
+          state.tariffs.push({ id, name, price, days, ram_limit_mb: ram, max_files: maxF });
+          saveState();
+          renderAll();
+          showToast(`✅ ${name} tarifi qo'shildi!`);
+        });
+      }
+
+      else if (sec === "del_tariff") {
+        const removable = state.tariffs.filter(t => t.id !== 1);
+        ws.innerHTML = `<h3 style="margin-bottom:10px;">🗑 Tarif o‘chirish</h3>` + (removable.length ? removable.map(t => `
+          <div class="file-item">
+            <span><b>${t.name}</b> — ${money(t.price)} / ${t.days} kun</span>
+            <button class="btn btn-danger btn-sm" onclick="admDeleteTariff(${t.id})">O'chirish</button>
+          </div>
+        `).join("") : `<p style="color:var(--text-muted);">O'chiriladigan tarif yo'q.</p>`);
+      }
+
+      else if (sec === "add_promo") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">🎁 Promo-kod yaratish</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="text" class="input" id="p-code" placeholder="KOD (START2026)" style="max-width:180px;text-transform:uppercase;" />
+            <input type="number" class="input" id="p-amount" placeholder="Summa (10000)" style="max-width:180px;" />
+            <input type="number" class="input" id="p-limit" placeholder="Limit (50)" style="max-width:140px;" />
+            <button class="btn btn-primary" id="p-save">Yaratish</button>
+          </div>
+        `;
+        document.getElementById("p-save").addEventListener("click", () => {
+          const code = document.getElementById("p-code").value.trim().toUpperCase();
+          const amount = Number(document.getElementById("p-amount").value);
+          const maxUses = Number(document.getElementById("p-limit").value);
+          if (!code || isNaN(amount) || isNaN(maxUses)) return showToast("Ma'lumotlarni kiriting!", true);
+          const existing = state.promos.find(p => p.code === code);
+          if (existing) {
+            existing.amount = amount;
+            existing.max_uses = maxUses;
+            existing.is_active = true;
+          } else {
+            state.promos.unshift({ code, amount, max_uses: maxUses, used_count: 0, is_active: true });
+          }
+          saveState();
+          renderAll();
+          showToast(`✅ Promo ${code} saqlandi!`);
+        });
+      }
+
+      else if (sec === "promos") {
+        ws.innerHTML = `<h3 style="margin-bottom:10px;">📋 Promo-kodlar</h3>` + state.promos.map(p => `
+          <div class="file-item">
+            <div>
+              <code class="mono" style="font-weight:700;color:var(--green-bright);">${p.code}</code> — ${money(p.amount)}
+              <div class="file-meta">Ishlatilgan: ${p.used_count} / ${p.max_uses} · ${p.is_active ? "🟢 Faol" : "🔴 Nofaol"}</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-sm" onclick="admTogglePromo('${p.code}')">${p.is_active ? "⏸" : "▶️"}</button>
+              <button class="btn btn-danger btn-sm" onclick="admDeletePromo('${p.code}')">🗑</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      else if (sec === "broadcast") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">📢 Broadcast xabar yuborish</h3>
+          <textarea class="textarea" id="bc-text" placeholder="Barcha foydalanuvchilarga yuboriladigan xabar..."></textarea>
+          <button class="btn btn-primary" style="margin-top:10px;" id="bc-send">📤 Yuborish</button>
+        `;
+        document.getElementById("bc-send").addEventListener("click", () => {
+          const txt = document.getElementById("bc-text").value.trim();
+          if (!txt) return showToast("Xabar matnini yozing!", true);
+          const activeUsers = state.users.filter(u => !u.is_banned);
+          activeUsers.forEach(u => {
+            u.transactions.unshift({ kind: "admin", amount: 0, note: "📢 " + txt, date: nowStr() });
+          });
+          saveState();
+          document.getElementById("bc-text").value = "";
+          showToast(`✅ Xabar ${activeUsers.length} ta foydalanuvchiga yuborildi!`);
+        });
+      }
+
+      else if (sec === "set_card") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">💳 Karta sozlamalari</h3>
+          <div style="display:grid;gap:10px;max-width:460px;">
+            <input type="text" class="input" id="s-card" value="${state.settings.card_number}" placeholder="Karta raqami" />
+            <input type="text" class="input" id="s-holder" value="${state.settings.card_holder}" placeholder="Karta egasi" />
+            <input type="text" class="input" id="s-info" value="${state.settings.payment_info}" placeholder="Izoh" />
+            <button class="btn btn-primary" id="s-card-save">Saqlash</button>
+          </div>
+        `;
+        document.getElementById("s-card-save").addEventListener("click", () => {
+          state.settings.card_number = document.getElementById("s-card").value.trim();
+          state.settings.card_holder = document.getElementById("s-holder").value.trim();
+          state.settings.payment_info = document.getElementById("s-info").value.trim();
+          saveState();
+          renderAll();
+          showToast("✅ Karta ma'lumotlari yangilandi!");
+        });
+      }
+
+      else if (sec === "set_ref") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">👥 Referal sozlamalari</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="number" class="input" id="s-ref-bonus" value="${state.settings.ref_bonus}" placeholder="Bonus summa" style="max-width:180px;" />
+            <input type="number" class="input" id="s-ref-pct" value="${state.settings.ref_percent}" placeholder="Foiz (%)" style="max-width:140px;" />
+            <button class="btn btn-primary" id="s-ref-save">Saqlash</button>
+          </div>
+        `;
+        document.getElementById("s-ref-save").addEventListener("click", () => {
+          state.settings.ref_bonus = Number(document.getElementById("s-ref-bonus").value || 0);
+          state.settings.ref_percent = Number(document.getElementById("s-ref-pct").value || 0);
+          saveState();
+          renderAll();
+          showToast("✅ Referal sozlamalari saqlandi!");
+        });
+      }
+
+      else if (sec === "set_min") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">💵 Minimal to‘ldirish summasi</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="number" class="input" id="s-min-val" value="${state.settings.min_topup}" style="max-width:200px;" />
+            <button class="btn btn-primary" id="s-min-save">Saqlash</button>
+          </div>
+        `;
+        document.getElementById("s-min-save").addEventListener("click", () => {
+          state.settings.min_topup = Number(document.getElementById("s-min-val").value || 1000);
+          saveState();
+          renderAll();
+          showToast("✅ Minimal summa yangilandi!");
+        });
+      }
+
+      else if (sec === "set_support") {
+        ws.innerHTML = `
+          <h3 style="margin-bottom:10px;">🆘 Support kontakt</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="text" class="input" id="s-sup-val" value="${state.settings.support_username}" style="max-width:240px;" />
+            <button class="btn btn-primary" id="s-sup-save">Saqlash</button>
+          </div>
+        `;
+        document.getElementById("s-sup-save").addEventListener("click", () => {
+          state.settings.support_username = document.getElementById("s-sup-val").value.trim() || "@admin";
+          saveState();
+          renderAll();
+          showToast("✅ Support yangilandi!");
+        });
+      }
+    }
+
+    window.admToggleBan = function(uid) {
+      const target = state.users.find(u => u.id === uid);
+      if (!target) return;
+      if (target.id === currentUser().id) return showToast("O'zingizni bloklay olmaysiz!", true);
+      target.is_banned = !target.is_banned;
+      if (target.is_banned) target.bot_state.running = false;
+      saveState();
+      renderAll();
+      showToast(target.is_banned ? `🚫 ${target.name} bloklandi.` : `✅ ${target.name} blokdan chiqarildi.`);
+    };
+
+    window.admStopUserBot = function(uid) {
+      const target = state.users.find(u => u.id === uid);
+      if (!target) return;
+      target.bot_state.running = false;
+      target.bot_state.log += `[ADMIN] Bot to'xtatildi (${nowStr()})\n`;
+      saveState();
+      renderAll();
+      showToast(`⏹ ${target.name} boti to'xtatildi.`);
+    };
+
+    window.admGiveTariff = function(uid) {
+      const target = state.users.find(u => u.id === uid);
+      if (!target) return;
+      const names = state.tariffs.map((t, i) => `${i + 1}. ${t.name} (${t.days} kun)`).join("\n");
+      const pick = prompt(`${target.name} uchun tarif raqamini tanlang:\n${names}`, "3");
+      const chosen = state.tariffs[Number(pick) - 1];
+      if (!chosen) return;
+      target.tariff_id = chosen.id;
+      target.tariff_expires = new Date(Date.now() + chosen.days * 86400000).toISOString();
+      addTx(target, "admin", 0, `Tarif berildi: ${chosen.name}`);
+      saveState();
+      renderAll();
+      showToast(`🎁 ${target.name} ga ${chosen.name} tarifi berildi!`);
+    };
+
+    window.admApproveTopup = function(id) {
+      const req = state.topups.find(t => t.id === id && t.status === "pending");
+      if (!req) return;
+      req.status = "approved";
+      const u = state.users.find(x => x.id === req.user_id);
+      if (u) {
+        u.balance += req.amount;
+        addTx(u, "topup", req.amount, `Chek #${id}`);
+      }
+      saveState();
+      renderAll();
+      showToast(`✅ #${id} to'lov tasdiqlandi!`);
+    };
+
+    window.admRejectTopup = function(id) {
+      const req = state.topups.find(t => t.id === id && t.status === "pending");
+      if (!req) return;
+      req.status = "rejected";
+      saveState();
+      renderAll();
+      showToast(`❌ #${id} to'lov rad etildi.`);
+    };
+
+    window.admDeleteTariff = function(tid) {
+      if (tid === 1) return;
+      state.users.forEach(u => { if (u.tariff_id === tid) u.tariff_id = 1; });
+      state.tariffs = state.tariffs.filter(t => t.id !== tid);
+      saveState();
+      renderAll();
+      showToast("🗑 Tarif o'chirildi.");
+    };
+
+    window.admTogglePromo = function(code) {
+      const p = state.promos.find(x => x.code === code);
+      if (!p) return;
+      p.is_active = !p.is_active;
+      saveState();
+      renderAdminSection("promos");
+    };
+
+    window.admDeletePromo = function(code) {
+      state.promos = state.promos.filter(x => x.code !== code);
+      saveState();
+      renderAll();
+      showToast(`🗑 ${code} o'chirildi.`);
+    };
+
+    document.getElementById("btn-export-backup").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hosting_backup_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("💾 DB zaxira yuklab olindi!");
+    });
+  </script>
+</body>
+</html>
